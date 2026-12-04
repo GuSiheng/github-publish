@@ -49,6 +49,7 @@ description: 上传与发布到 GitHub 的完整判断流程：先判断目标�
 - 上传一律用连接器的 `push-files`，并先读 GitHub 连接器文档的快照推送说明（`/opt/hatch/connectors/github/references/snapshot-push.md`），按它的清单、同步记录和分歧检查执行。要点：
   - 选文件：把要上传的文件列成 NUL 分隔清单，放在源目录之外；只推确认过的文件，不多推。
   - 空仓首次上传：推之前再确认一次仓库仍为空；不预先建分支，由 `push-files` 初始化到目标分支；自带的 README.md 会覆盖可能生成的默认 README。
+  - 首次推送可能报「failed to initialize repository」一类初始化错误（实测遇到过）：先别重推，查仓库现状。提供方往往已经生成了一个 Initial commit，里面只有一个 0 字节的空 README.md 占位文件。遇到这种情况，把仓库按已有仓处理：记录当前 head SHA，确认远端只有那个空占位 README 后再推一次，本方的 README.md 正好覆盖它，推送即可成功。不要把那次初始提交记为上传成功，同步记录只记第二次推送返回的 SHA。
   - 已有仓上传：先记录目标分支当前 head SHA，逐个文件核对同步基线；发现远端已有别人改动（分歧）就停下，向用户说明并取得覆盖意图后再推，不强推。
   - 推完把返回的完整 commit SHA 和文件清单记入源目录旁边的同步记录文件（`<源目录>.muse-github-snapshot-sync.json`），失败或结果不确定时不写记录、先核对现状再决定是否重试。
 
